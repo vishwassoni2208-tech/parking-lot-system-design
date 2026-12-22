@@ -1,39 +1,39 @@
-# Parking Lot System — Simple System Design
+# Parking Lot System — Simple System Design Guide
 
-Yeh document project ko aasaan bhasha mein samjhata hai. Isse aap presentation, viva ya kisi teammate ko system samjhane ke liye use kar sakte hain.
+This guide explains the project in plain English. You can use it for a presentation, viva, or to introduce the system to a teammate.
 
-## 1. Ek line mein system
+## 1. The system in one sentence
 
-Parkwise ek web app hai jahan driver apni gaadi park karke ticket le sakta hai, parking ka charge dekh aur pay kar sakta hai, aur Admin poore garage ki activity dekh sakta hai.
+Parkwise is a web app where a driver can park a vehicle, receive a ticket, check and pay the parking charge, and download a receipt. An Admin can view activity across the garage.
 
-## 2. App kin logon ke liye hai?
+## 2. Who uses the app?
 
 ### Normal user
 
-- Account bana kar sign in karta hai.
-- Ek account se alag-alag gaadiyan park kar sakta hai.
-- Apne tickets, parking spot, floor, time, payment aur receipt dekh sakta hai.
-- Doosre users ki parking details nahi dekh sakta.
+- Creates an account and signs in.
+- Can park more than one vehicle from the same account.
+- Can see their own tickets, space, floor, time, payment, and receipts.
+- Cannot view another user's parking details.
 
 ### Admin
 
-- Garage ke users aur parking sessions ka overview dekhta hai.
-- Floor par vacant, occupied aur reserved spaces dekhta hai.
-- Gaadi number ya status se records search kar sakta hai.
-- Admin account start-up ke waqt alag se configure hota hai.
+- Sees an overview of users and parking sessions across the garage.
+- Checks vacant, occupied, and reserved spaces by floor.
+- Searches records by vehicle number or status.
+- The Admin account is configured separately when the app starts.
 
-## 3. System ke main hisse
+## 3. Main parts of the system
 
-~~~text
+```text
 +---------------------+       REST API        +----------------------+
-| User / Admin        | --------------------> | Spring Boot Backend  |
-| Browser mein React  | <-------------------- | Rules aur security   |
+| User / Admin        | --------------------> | Spring Boot backend  |
+| React in browser    | <-------------------- | Rules and security   |
 +---------------------+                       +----------+-----------+
                                                          |
-                                                         | data save/read
+                                                         | save/read data
                                                          v
                                               +----------------------+
-                                              | PostgreSQL Database  |
+                                              | PostgreSQL database  |
                                               | Users, bays, tickets |
                                               | payments, messages   |
                                               +----------------------+
@@ -42,128 +42,128 @@ Parkwise ek web app hai jahan driver apni gaadi park karke ticket le sakta hai, 
                           +----------------+-------------+-------------+
                           |                |                           |
                           v                v                           v
-                    Razorpay          OpenAI Support                Twilio SMS
-                    Payment           AI assistant                  Text message
-~~~
+                     Razorpay         OpenAI support                Twilio SMS
+                      Payment          AI assistant                Text message
+```
 
-**Simple meaning:** React screen par buttons aur pages dikhata hai. Spring Boot request check karke rules chalata hai. PostgreSQL permanent records rakhta hai. Razorpay, OpenAI aur Twilio sirf tab kaam karte hain jab unki settings/keys di jaati hain.
+**In simple terms:** React displays the pages and buttons. Spring Boot checks requests and applies the parking rules. PostgreSQL stores records. Razorpay, OpenAI, and Twilio are used only when their settings and keys are provided.
 
-## 4. Gaadi park karne ka flow
+## 4. What happens when a vehicle parks?
 
-~~~text
-User vehicle number aur type deta hai
+```text
+User enters a vehicle number and type
                 |
                 v
-Backend check karta hai: kya yeh number pehle se PARKED hai?
-          | Haan                 | Nahi
+Backend checks: is this number already PARKED?
+          | Yes                  | No
           v                      v
-Request rokta hai       Compatible khaali bay dhoondhta hai
+Reject request          Find a compatible vacant bay
                                  |
                                  v
-                     Bay ko lock karke ticket save karta hai
+                    Lock the bay and save a ticket
                                  |
                                  v
-                User ko spot, floor aur entry time milta hai
-~~~
+                 Return the space, floor, and entry time
+```
 
-1. User vehicle number aur type (bike, car, SUV, van ya truck) choose karta hai.
-2. Backend number ko standard format mein laakar check karta hai ki us number ki active parking pehle se toh nahi.
-3. Backend gaadi ke size ke hisaab se chhoti se chhoti compatible vacant bay chunta hai. Reserved bay customer ko assign nahi hoti.
-4. Ticket aur bay ki state database mein ek saath update hote hain.
-5. Screen par spot, floor aur entry time dikhte hain. Entry signal/barrier animation sirf screen par hoti hai.
+1. The user enters a vehicle number and chooses a type: motorcycle, car, SUV, van, or truck.
+2. The backend puts the number into a standard format and checks whether it already has an active parking session.
+3. The backend chooses the smallest vacant bay that fits the vehicle. Reserved bays are not assigned to customers.
+4. The ticket and bay status are updated together in the database.
+5. The screen shows the space, floor, and entry time. The entry signal and barrier are visual animations only.
 
-## 5. Payment aur exit ka flow
+## 5. How payment and exit work
 
-~~~text
-User "Pay & exit" dabata hai
+```text
+User selects "Pay & exit"
              |
              v
-Backend parking time aur rate se final charge nikalta hai
+Backend calculates the final charge from time and rates
              |
              v
-Sandbox payment ya configured Razorpay payment
-        | fail/pending          | success
-        v                       v
-Gaadi parked rehti hai    Ticket EXITED, bay khaali
-                                |
-                                v
-                     Thank-you message aur receipt
-~~~
+Sandbox payment or configured Razorpay payment
+        | failed/pending         | successful
+        v                        v
+Vehicle stays parked     Ticket exits; bay becomes vacant
+                                 |
+                                 v
+                       Thank-you message and receipt
+```
 
-- Charge har ghante ke hisaab se round up hota hai; kam se kam ek ghante ka charge hota hai.
-- Weekend par 20% extra charge lagta hai. New Year, Christmas aur configured festival date par 30% extra lagta hai.
-- Razorpay use ho toh backend provider ka payment status/signature verify karta hai; sirf success confirm hone par hi exit karta hai.
-- Payment fail ya pending ho toh ticket parked rehta hai aur bay occupied rehti hai.
-- Payment successful ho toh backend ticket ko exit karta hai aur bay khaali kar deta hai.
-- Receipt PDF mein milti hai. User apni activity se purani paid receipt bhi download kar sakta hai.
+- Parking time is rounded up to a whole hour, with a one-hour minimum.
+- Weekend hours cost 20% extra. New Year's Day, Christmas, and configured festival dates cost 30% extra.
+- With Razorpay, the backend verifies the provider's payment status and signature. The vehicle can exit only after success is confirmed.
+- If payment fails or is pending, the ticket stays parked and the bay stays occupied.
+- After successful payment, the backend exits the ticket and makes the bay vacant.
+- The user can download a PDF receipt after payment, and can download older paid receipts from My Activity.
 
-## 6. Database mein kya rakha jata hai?
+## 6. What does the database store?
 
-| Record | Ismein kya hota hai? |
+| Record | What it contains |
 |---|---|
-| User | Naam, phone number, password ka secure hash aur USER/ADMIN role |
-| Parking slot | Floor, bay number, size aur AVAILABLE/OCCUPIED/RESERVED state |
-| Parking session | Vehicle number/type, owner, bay, entry/exit time aur PARKED/EXITED state |
-| Payment | Amount, method, result aur payment provider ka reference |
-| Notification | User ke account mein parking confirmation aur thank-you message |
+| User | Name, phone number, secure password hash, and USER/ADMIN role |
+| Parking slot | Floor, bay number, size, and AVAILABLE/OCCUPIED/RESERVED status |
+| Parking session | Vehicle number/type, owner, bay, entry/exit time, and PARKED/EXITED status |
+| Payment | Amount, method, result, and payment provider reference |
+| Notification | Parking confirmation and thank-you message saved to the user's account |
 
-**Ticket** alag se duplicate record nahi hai; woh parking session ki user ko dikhne wali details hain.
+The user-facing **ticket** is a view of a parking session; it is not a second copy of the same record.
 
-## 7. Technology ka kaam
+## 7. What each technology does
 
-| Technology | Project mein role |
+| Technology | Role in this project |
 |---|---|
-| React | Browser wala frontend: login, parking form, map, activity aur payment screen |
-| Java + Spring Boot | Backend API: login, parking rules, payment verification, receipt aur admin access |
-| PostgreSQL | Accounts, bays, sessions, payments aur notifications ka database |
-| Docker Compose | Database, backend aur frontend ko local laptop par ek saath chalata hai |
-| JWT | Login ke baad request ke saath bheja jaane wala temporary access token |
-| Razorpay | Configure karne par hosted card checkout aur UPI payment link/QR |
-| OpenAI API | Key set karne par Help & Support assistant ke jawab |
-| Twilio | Configure karne par phone par SMS notifications |
+| React | Browser frontend: login, parking form, map, activity, and payment screen |
+| Java + Spring Boot | Backend API: login, parking rules, payment verification, receipts, and Admin access |
+| PostgreSQL | Database for accounts, bays, sessions, payments, and notifications |
+| Docker Compose | Starts the database, backend, and frontend together on a laptop |
+| JWT | A temporary access token sent with requests after login |
+| Razorpay | Hosted card checkout and UPI payment link/QR when configured |
+| OpenAI API | Answers from the Help & Support assistant when a key is set |
+| Twilio | SMS notifications when configured |
 
-## 8. Security aur duplicate parking se bachav
+## 8. Security and duplicate parking protection
 
-- Password database mein seedha nahi rakha jata; uska BCrypt hash rakha jata hai.
-- Har normal user API se sirf apne tickets dekh sakta hai. Admin API alag role se protected hai.
-- Same vehicle number ki duplicate active parking rokne ke liye backend check aur database ka unique rule dono hain.
-- Do gaadiyan ek saath aayen toh bay select karte waqt database row lock use hota hai; ek bay do gaadiyon ko assign nahi honi chahiye.
-- App card number/CVV ko khud collect ya save nahi karta. Configured Razorpay checkout card details leta hai.
-- Real deployment se pehle apna JWT secret aur provider keys set karna zaroori hai. `.env.example` mein demo/blank settings hain.
+- Passwords are not stored as plain text; the database stores BCrypt hashes.
+- A normal user can access only their own tickets. Admin APIs require the Admin role.
+- A backend check and a database unique rule both prevent the same vehicle number from having two active sessions.
+- Bay selection uses a database transaction and row lock so two arriving vehicles should not receive the same bay.
+- The app does not collect or save card numbers or CVV. Configured Razorpay checkout handles card details.
+- Before deployment, set your own JWT secret and provider keys. `.env.example` contains demo or blank settings.
 
-## 9. Zyada traffic ke liye kya kiya gaya hai?
+## 9. What helps with higher traffic?
 
-- Vehicle, ticket, payment aur slot status ke frequent searches ke liye database indexes hain.
-- Bay allocation transaction aur row locking ke andar hota hai.
-- Admin records pages mein load hote hain, ek hi baar saare records nahi.
-- Database connection pool configurable hai.
+- Database indexes support frequent searches for vehicle, ticket, payment, and slot status.
+- Bay allocation runs inside a transaction with row locking.
+- Admin records are loaded in pages instead of all at once.
+- The database connection pool can be configured.
 
-**Limit:** Project ko 20,000 gaadiyon per day ke load par benchmark nahi kiya gaya. Itne traffic ke production use se pehle peak-time load test, database monitoring aur zarurat ke hisaab se monthly partitioning/read replicas plan karni hongi.
+**Limit:** The project has not been load-tested at 20,000 vehicles per day. Before production at that scale, benchmark peak traffic, monitor the database, and plan monthly partitioning or read replicas if needed.
 
-## 10. Local demo aur real services ka farq
+## 10. Local demo versus real services
 
-- Bina payment keys ke app sandbox mode mein demo payment dikhata hai; paisa transfer nahi hota.
-- Sandbox mein card, UPI aur cash demo options hain. Real/test payment ke liye configured Razorpay card ya UPI flow use hota hai.
-- Real/test card aur UPI flow ke liye Razorpay test credentials chahiye.
-- SMS bhejne ke liye Twilio credentials chahiye; warna parking details app ke account inbox mein rehti hain.
-- AI key na ho toh basic parking-help replies milte hain; full multilingual AI ke liye OpenAI API key chahiye.
-- Entry/exit barrier aur traffic lights UI animation hain; physical gate hardware connected nahi hai.
-- Browser location permission milne par approximate coordinates browser mein dikhte hain. Is demo mein unse nearest garage nahi chuna jata.
+- Without payment keys, the app uses sandbox payments; no money is transferred.
+- Sandbox mode offers demo card, UPI, and cash options. Real/test payments use configured Razorpay card or UPI flows.
+- Razorpay test credentials are needed to try the real/test card and UPI flows.
+- Twilio credentials are needed for SMS; otherwise, parking details stay in the in-app account inbox.
+- Without an AI key, basic parking-help replies are available. Full multilingual AI support needs an OpenAI API key.
+- Entry/exit barriers and traffic lights are UI animations; no physical gate hardware is connected.
+- If browser location permission is granted, approximate coordinates appear in the browser. This demo does not use them to choose a nearby garage.
 
-## 11. App kaise start karein?
+## 11. How to start the app locally
 
-1. `parking-lot-system.zip` ko extract karein.
-2. Docker Desktop start karein.
-3. PowerShell/Terminal ko extracted `parking-lot-system` folder mein kholein.
-4. Yeh command chalayein:
+1. Extract `parking-lot-system.zip`.
+2. Start Docker Desktop.
+3. Open PowerShell/Terminal in the extracted `parking-lot-system` folder.
+4. Run:
 
-   ~~~powershell
+   ```powershell
    docker compose up --build
-   ~~~
+   ```
 
-5. Browser mein `http://localhost:5173` kholein.
-6. Pehle Admin account ke liye `.env.example` ki copy ka naam `.env` karein; usmein `ADMIN_PHONE` aur kam se kam 12 character ka `ADMIN_PASSWORD` bharein. Phir Docker command dobara chalayein.
+5. Open `http://localhost:5173` in a browser.
+6. To create the first Admin, copy `.env.example` to `.env`, set `ADMIN_PHONE` and an `ADMIN_PASSWORD` of at least 12 characters, then run the Docker command again.
 
-## 12. Kisi ko 30 second mein samjhane ke liye
+## 12. A 30-second explanation
 
-> “Is project mein React user ko parking website dikhata hai. Java Spring Boot backend login, vehicle number, slot allocation aur payment ke rules chalata hai. PostgreSQL mein users, bays, parking tickets aur payments save hote hain. User ke vehicle type ke hisaab se chhoti compatible bay milti hai. Payment successful hone tak ticket parked rehta hai; payment ke baad ticket exit hota hai aur bay dobara available ho jaati hai. Admin sab parking records dekh sakta hai, normal user sirf apne.”
+> “React displays the parking website. The Java Spring Boot backend handles login, vehicle checks, bay assignment, and payment rules. PostgreSQL stores users, bays, tickets, and payments. Each vehicle gets a compatible vacant bay. The ticket stays parked until payment succeeds; then it exits and the bay becomes available again. An Admin can see all parking records, while a normal user can see only their own.”
